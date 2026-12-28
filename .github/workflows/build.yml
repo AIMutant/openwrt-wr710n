@@ -58,6 +58,8 @@ jobs:
           done
           cp ./*tl-wr710n-v2.1*.bin ./*.manifest "$GITHUB_WORKSPACE/out/"
           cd "$GITHUB_WORKSPACE/out"
+          # the version in every file name
+          for f in openwrt-*; do mv "$f" "openwrt-${OPENWRT_REF#v}-${f#openwrt-}"; done
           sha256sum -- * > sha256sums
           grep -E '^(travelmate|luci-app-travelmate|wireguard-tools) ' ./*.manifest
 
