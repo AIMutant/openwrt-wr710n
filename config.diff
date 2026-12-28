@@ -1,0 +1,18 @@
+CONFIG_TARGET_ath79=y
+CONFIG_TARGET_ath79_generic=y
+CONFIG_TARGET_ath79_generic_DEVICE_tplink_tl-wr710n-v2.1=y
+# wanted
+CONFIG_PACKAGE_luci-light=y
+CONFIG_PACKAGE_luci-app-travelmate=y
+CONFIG_PACKAGE_travelmate=y
+CONFIG_PACKAGE_wireguard-tools=y
+CONFIG_PACKAGE_luci-proto-wireguard=y
+CONFIG_PACKAGE_zram-swap=y
+# left out to save space
+# CONFIG_PACKAGE_ppp is not set
+# CONFIG_PACKAGE_ppp-mod-pppoe is not set
+# CONFIG_PACKAGE_kmod-usb-chipidea2 is not set
+# CONFIG_PACKAGE_kmod-usb-ledtrig-usbport is not set
+# CONFIG_KERNEL_KALLSYMS is not set
+# CONFIG_KERNEL_DEBUG_INFO is not set
+CONFIG_STRIP_KERNEL_EXPORTS=y

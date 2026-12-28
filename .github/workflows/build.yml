@@ -1,0 +1,66 @@
+name: Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OPENWRT_REF: v25.12.7
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential ca-certificates clang curl file flex bison g++ gawk gettext \
+            git libncurses-dev libssl-dev python3 python3-dev python3-setuptools \
+            rsync swig unzip wget xz-utils zlib1g-dev zstd
+
+      - name: OpenWrt sources
+        run: |
+          git clone --depth 1 --branch "$OPENWRT_REF" https://github.com/openwrt/openwrt.git openwrt
+          cd openwrt
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Configure
+        run: |
+          cp config.diff openwrt/.config
+          cd openwrt
+          make defconfig
+          # defconfig drops what it cannot satisfy without a word
+          grep '=y$' ../config.diff | while read -r want; do
+            grep -qxF "$want" .config || { echo "::error::not selected: $want"; exit 1; }
+          done
+
+      - name: Build
+        run: |
+          cd openwrt
+          make download -j8
+          make -j"$(nproc)" || make -j1 V=s
+
+      - name: Collect the images
+        run: |
+          mkdir out
+          cd openwrt/bin/targets/ath79/generic
+          # an image that does not fit in the flash is left out, also without an error
+          for kind in factory sysupgrade; do
+            ls -l ./*tl-wr710n-v2.1*"$kind".bin || { echo "::error::no $kind image (too big for 8 MB?)"; exit 1; }
+          done
+          cp ./*tl-wr710n-v2.1*.bin ./*.manifest "$GITHUB_WORKSPACE/out/"
+          cd "$GITHUB_WORKSPACE/out"
+          sha256sum -- * > sha256sums
+          grep -E '^(travelmate|luci-app-travelmate|wireguard-tools) ' ./*.manifest
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: openwrt-wr710n-v2.1
+          path: out/
