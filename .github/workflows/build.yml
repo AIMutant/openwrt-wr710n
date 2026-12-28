@@ -37,9 +37,10 @@ jobs:
           cd openwrt
           make defconfig
           # defconfig drops what it cannot satisfy without a word
-          grep '=y$' ../config.diff | while read -r want; do
-            grep -qxF "$want" .config || { echo "::error::not selected: $want"; exit 1; }
-          done
+          missing=$(grep '=y$' ../config.diff | grep -vxFf .config || true)
+          [ -z "$missing" ] || { echo "::error::not selected:" $missing; exit 1; }
+          # what was to be left out, for the log
+          grep '^# CONFIG_.* is not set$' ../config.diff | grep -vxFf .config || true
 
       - name: Build
         run: |
