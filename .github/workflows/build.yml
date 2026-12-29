@@ -2,12 +2,20 @@ name: Build
 
 on:
   workflow_dispatch:
+    inputs:
+      variant:
+        description: Image to build
+        type: choice
+        options: [base, travelwrt]
+        default: base
 
 permissions:
   contents: read
 
 env:
   OPENWRT_REF: v25.12.7
+  # the TravelWrt release the lite image is built from (empty for the base image)
+  TRAVELWRT_TAG: ${{ inputs.variant == 'travelwrt' && 'v25.12.7-travelwrt.7-rc1' || '' }}
 
 jobs:
   build:
@@ -28,19 +36,30 @@ jobs:
         run: |
           git clone --depth 1 --branch "$OPENWRT_REF" https://github.com/openwrt/openwrt.git openwrt
           cd openwrt
+          if [ -n "$TRAVELWRT_TAG" ]; then
+            git clone --depth 1 --branch "$TRAVELWRT_TAG" https://github.com/AIMutant/travelwrt.git ../travelwrt
+            # TravelWrt Lite: the same code, without failover and traffic counter
+            mk=../travelwrt/packages/travelwrt/Makefile
+            sed -i 's/^\( *DEPENDS:=+travelmate\) .*/\1 +wireguard-tools/' "$mk"
+            grep -qx ' *DEPENDS:=+travelmate +wireguard-tools' "$mk"
+            cp feeds.conf.default feeds.conf
+            echo "src-link travelwrt $GITHUB_WORKSPACE/travelwrt/packages" >> feeds.conf
+          fi
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
       - name: Configure
         run: |
-          cp config.diff openwrt/.config
+          cp config.diff wanted
+          [ -z "$TRAVELWRT_TAG" ] || cat config-travelwrt.diff >> wanted
+          cp wanted openwrt/.config
           cd openwrt
           make defconfig
           # defconfig drops what it cannot satisfy without a word
-          missing=$(grep '=y$' ../config.diff | grep -vxFf .config || true)
+          missing=$(grep '=y$' ../wanted | grep -vxFf .config || true)
           [ -z "$missing" ] || { echo "::error::not selected:" $missing; exit 1; }
           # what was to be left out, for the log
-          grep '^# CONFIG_.* is not set$' ../config.diff | grep -vxFf .config || true
+          grep '^# CONFIG_.* is not set$' ../wanted | grep -vxFf .config || true
 
       - name: Build
         run: |
@@ -56,14 +75,18 @@ jobs:
           for kind in factory sysupgrade; do
             ls -l ./*tl-wr710n-v2.1*"$kind".bin || { echo "::error::no $kind image (too big for 8 MB?)"; exit 1; }
           done
+          if [ -n "$TRAVELWRT_TAG" ]; then
+            ! grep -E '^(mwan3|nlbwmon|iptables-nft) ' ./*.manifest || { echo "::error::left-out package in the image"; exit 1; }
+          fi
           cp ./*tl-wr710n-v2.1*.bin ./*.manifest "$GITHUB_WORKSPACE/out/"
           cd "$GITHUB_WORKSPACE/out"
           # the version in every file name
-          for f in openwrt-*; do mv "$f" "openwrt-${OPENWRT_REF#v}-${f#openwrt-}"; done
+          v=${TRAVELWRT_TAG:+${TRAVELWRT_TAG#v}-lite}; v=${v:-${OPENWRT_REF#v}}
+          for f in openwrt-*; do mv "$f" "openwrt-$v-${f#openwrt-}"; done
           sha256sum -- * > sha256sums
-          grep -E '^(travelmate|luci-app-travelmate|wireguard-tools) ' ./*.manifest
+          grep -E '^(travelmate|luci-app-travelmate|wireguard-tools|travelwrt|luci-app-travelwrt) ' ./*.manifest
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: openwrt-wr710n-v2.1
+          name: openwrt-wr710n-v2.1-${{ inputs.variant }}
           path: out/
