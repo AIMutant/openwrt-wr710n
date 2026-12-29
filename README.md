@@ -22,7 +22,7 @@ Left out to save space: PPPoE and the USB drivers.
 
 ## Get the image
 
-Every run of the [Build](../../actions/workflows/build.yml) workflow keeps the images and their `sha256sums` as an artifact.
+From the [releases](../../releases): the images and their `sha256sums`. What changed: [CHANGELOG.md](CHANGELOG.md).
 
 ## Flash
 
