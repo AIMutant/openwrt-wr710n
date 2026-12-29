@@ -42,6 +42,9 @@ jobs:
             mk=../travelwrt/packages/travelwrt/Makefile
             sed -i 's/^\( *DEPENDS:=+travelmate\) .*/\1 +wireguard-tools/' "$mk"
             grep -qx ' *DEPENDS:=+travelmate +wireguard-tools' "$mk"
+            # only our three packages: the others (add-ons for other routers) would only warn
+            find ../travelwrt/packages -mindepth 1 -maxdepth 1 -type d ! -name travelwrt \
+              ! -name luci-app-travelwrt ! -name luci-theme-controlroom -exec rm -r {} +
             cp feeds.conf.default feeds.conf
             echo "src-link travelwrt $GITHUB_WORKSPACE/travelwrt/packages" >> feeds.conf
           fi
