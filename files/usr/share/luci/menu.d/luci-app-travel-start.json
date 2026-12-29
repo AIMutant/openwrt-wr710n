@@ -1,0 +1,12 @@
+{
+	"admin/travel": {
+		"title": "Travel",
+		"order": 1,
+		"action": { "type": "firstchild" }
+	},
+	"admin/travel/start": {
+		"title": "Start",
+		"order": 1,
+		"action": { "type": "view", "path": "travel/start" }
+	}
+}

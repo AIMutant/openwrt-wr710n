@@ -56,6 +56,8 @@ jobs:
           cp config.diff wanted
           [ -z "$TRAVELWRT_TAG" ] || cat config-travelwrt.diff >> wanted
           cp wanted openwrt/.config
+          # the start page of the base image (the TravelWrt variant brings its own)
+          [ -n "$TRAVELWRT_TAG" ] || cp -r files openwrt/files
           cd openwrt
           make defconfig
           # defconfig drops what it cannot satisfy without a word
@@ -72,6 +74,9 @@ jobs:
 
       - name: Collect the images
         run: |
+          if [ -z "$TRAVELWRT_TAG" ]; then
+            ls openwrt/build_dir/target-*/root-ath79/www/luci-static/resources/view/travel/start.js
+          fi
           mkdir out
           cd openwrt/bin/targets/ath79/generic
           # an image that does not fit in the flash is left out, also without an error
@@ -84,7 +89,7 @@ jobs:
           cp ./*tl-wr710n-v2.1*.bin ./*.manifest "$GITHUB_WORKSPACE/out/"
           cd "$GITHUB_WORKSPACE/out"
           # the version in every file name
-          v=${TRAVELWRT_TAG:+${TRAVELWRT_TAG#v}-lite}; v=${v:-${OPENWRT_REF#v}}
+          v=${TRAVELWRT_TAG:+${TRAVELWRT_TAG#v}-lite}; v=${v:-${OPENWRT_REF#v}-dashboard}
           for f in openwrt-*; do mv "$f" "openwrt-$v-${f#openwrt-}"; done
           sha256sum -- * > sha256sums
           grep -E '^(travelmate|luci-app-travelmate|wireguard-tools|travelwrt|luci-app-travelwrt) ' ./*.manifest

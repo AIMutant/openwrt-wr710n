@@ -2,7 +2,7 @@
 
 A small OpenWrt image with [Travelmate](https://openwrt.org/docs/guide-user/network/wifi/wifiextenders/travelmate) for the **TP-Link TL-WR710N v2.1**, built from the official OpenWrt 25.12.7 sources. OpenWrt still defines this router but no longer builds images for it.
 
-> **Experimental.** Not yet tested on the router. The 32 MB of RAM are far below what OpenWrt recommends today.
+> **Experimental.** Boots and runs on a v2.1; a Wi-Fi uplink with Travelmate and VPN are not tested yet. The 32 MB of RAM are far below what OpenWrt recommends today.
 
 ## Supported device
 
@@ -15,6 +15,7 @@ Do not flash it on any other version or model.
 ## What is in the image
 
 - LuCI (web interface) with Travelmate
+- A start page **Travel** with links to the pages used on the road; it makes no requests of its own
 - WireGuard
 - zram swap, to stretch the small RAM
 
